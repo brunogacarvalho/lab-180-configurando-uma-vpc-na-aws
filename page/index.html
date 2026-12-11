@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 180 - Configurando uma VPC na AWS</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <span class="lab-tag">AWS re/Start - Escola da Nuvem | Lab 180</span>
+      <h1>Configurando uma VPC na AWS</h1>
+      <p class="subtitle">Criação e configuração de rede virtual personalizada (Amazon VPC) com subnets pública e privada, Internet Gateway, NAT Gateway, tabelas de rotas e acesso seguro via Bastion Server.</p>
+    </div>
+  </header>
+<br>
+  <main class="container">
+    <section>
+      <h2>Objetivo</h2>
+      <p>Construir uma arquitetura de rede segmentada na AWS utilizando o Amazon VPC, separando recursos expostos à internet (sub-rede pública) de servidores internos isolados (sub-rede privada), garantindo administração segura por meio de um Bastion Server e saída controlada para atualizações via NAT Gateway.</p>
+    </section>
+
+    <section>
+      <h2>Serviços AWS Utilizados</h2>
+      <div class="services-grid">
+        <div class="service-card">
+          <h3>Amazon VPC</h3>
+          <p>Rede virtual isolada (<code>10.0.0.0/16</code>) dividida em sub-redes pública e privada com tabelas de rotas dedicadas.</p>
+        </div>
+        <div class="service-card">
+          <h3>Internet Gateway</h3>
+          <p>Componente <code>Lab IGW</code> que conecta a sub-rede pública diretamente à internet.</p>
+        </div>
+        <div class="service-card">
+          <h3>NAT Gateway</h3>
+          <p>Gateway <code>Lab NAT Gateway</code> com Elastic IP que permite acesso de saída à internet para instâncias privadas.</p>
+        </div>
+        <div class="service-card">
+          <h3>Amazon EC2</h3>
+          <p>Instâncias <code>Bastion Server</code> (pública) e <code>Private Instance</code> (privada) protegidas por Security Groups.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Arquitetura e Fluxo da Rede</h2>
+      <ul>
+        <li><strong>Segmentação de sub-redes:</strong> A <code>Public Subnet</code> (<code>10.0.0.0/24</code>) hospeda o Bastion Server e o NAT Gateway, enquanto a <code>Private Subnet</code> (<code>10.0.2.0/23</code>) isola servidores internos sem IP público.</li>
+        <li><strong>Roteamento controlado:</strong> A <code>Public Route Table</code> direciona o tráfego externo (<code>0.0.0.0/0</code>) para o <code>Lab IGW</code>; a <code>Private Route Table</code> direciona o tráfego de saída para o <code>Lab NAT Gateway</code>.</li>
+        <li><strong>Acesso administrativo via Bastion:</strong> A <code>Private Instance</code> aceita conexões SSH (porta <code>22</code>) apenas de dentro do bloco <code>10.0.0.0/16</code>, exigindo passagem prévia pelo Bastion Server.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Configurações Importantes</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Recurso</th>
+              <th>Identificador</th>
+              <th>Configuração Aplicada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>VPC</td>
+              <td><code>Lab VPC</code></td>
+              <td>Bloco CIDR <code>10.0.0.0/16</code>, DNS hostnames habilitado</td>
+            </tr>
+            <tr>
+              <td>Public Subnet</td>
+              <td><code>10.0.0.0/24</code></td>
+              <td>Auto-assign public IPv4 ativado, rota <code>0.0.0.0/0</code> via <code>Lab IGW</code></td>
+            </tr>
+            <tr>
+              <td>Private Subnet</td>
+              <td><code>10.0.2.0/23</code></td>
+              <td>Sem IP público, rota <code>0.0.0.0/0</code> via <code>Lab NAT Gateway</code></td>
+            </tr>
+            <tr>
+              <td>Instâncias EC2</td>
+              <td><code>Bastion Server</code> / <code>Private Instance</code></td>
+              <td>Amazon Linux 2023 (<code>t3.micro</code>), acesso SSH em cadeia via Bastion</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Etapas Realizadas e Resultados</h2>
+      <ol>
+        <li><strong>Criação da VPC e Sub-redes:</strong> Provisionamento da <code>Lab VPC</code> com resolução de nomes DNS e divisão em <code>Public Subnet</code> e <code>Private Subnet</code>.</li>
+        <li><strong>Configuração de Gateways e Rotas:</strong> Associação do <code>Lab IGW</code> à tabela de rotas pública e do <code>Lab NAT Gateway</code> (com Elastic IP) à tabela de rotas privada.</li>
+        <li><strong>Lançamento das Instâncias EC2:</strong> Criação do <code>Bastion Server</code> na rede pública e da <code>Private Instance</code> na rede privada com script <em>User Data</em> para autenticação SSH.</li>
+        <li><strong>Validação de Acesso e Saída:</strong> Conexão SSH do Bastion para o IP interno <code>10.0.2.10</code> e validação de saída para a internet passando pelo NAT Gateway.</li>
+      </ol>
+    </section>
+
+    <section class="flashcards-section">
+      <h2>Flashcards de Revisão</h2>
+      <div class="flashcard-box">
+        <div class="flashcard-counter" id="card-counter">Cartão 1 de 8</div>
+        <div class="flashcard-question" id="card-question"></div>
+        <div class="flashcard-answer" id="card-answer"></div>
+        <div class="flashcard-controls">
+          <button type="button" id="prev-btn">Anterior</button>
+          <button type="button" class="primary-btn" id="toggle-btn">Mostrar resposta</button>
+          <button type="button" id="next-btn">Próximo</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>Documentação técnica desenvolvida por <strong>Bruno Carvalho</strong> - Programa AWS re/Start (Escola da Nuvem).</p>
+      <p><a href="https://github.com/brunogacarvalho/lab-180-configurando-uma-vpc-na-aws" target="_blank" rel="noopener">Repositório no GitHub</a> | <a href="https://brunogacarvalho.github.io/aws-indice-labs/" target="_blank" rel="noopener">Catálogo de Laboratórios</a></p>
+    </div>
+  </footer>
+
+  <script>
+    const flashcards = [
+      {
+        q: "O que torna uma sub-rede na AWS realmente pública?",
+        a: "Ter uma rota padrão (0.0.0.0/0) em sua Route Table apontando para um Internet Gateway anexado à VPC, além de endereços IP públicos atribuídos às instâncias."
+      },
+      {
+        q: "Qual é a diferença principal entre um Internet Gateway e um NAT Gateway?",
+        a: "O Internet Gateway permite comunicação bidirecional (entrada e saída) com a internet; o NAT Gateway permite apenas tráfego de saída da sub-rede privada, bloqueando conexões iniciadas de fora."
+      },
+      {
+        q: "Em qual sub-rede o NAT Gateway deve ser implantado para funcionar corretamente?",
+        a: "Sempre dentro de uma sub-rede pública (com rota para o Internet Gateway) e associado a um Elastic IP."
+      },
+      {
+        q: "Qual é a função de um Bastion Server (Jump Host) em uma arquitetura VPC?",
+        a: "Servir como um ponto único e controlado de entrada administrativa na sub-rede pública para acessar servidores isolados em sub-redes privadas."
+      },
+      {
+        q: "Como o Private Instance SG restringe o acesso SSH à instância privada?",
+        a: "Definindo a origem da regra de entrada na porta 22 apenas para o bloco CIDR interno da VPC (10.0.0.0/16), impedindo acessos diretos da internet."
+      },
+      {
+        q: "Por que o bloco CIDR da Private Subnet (10.0.2.0/23) oferece mais endereços IP do que o da Public Subnet (10.0.0.0/24)?",
+        a: "Porque o prefixo /23 reserva 512 endereços IP (2^9), enquanto o prefixo /24 reserva 256 endereços IP (2^8), acomodando mais recursos internos."
+      },
+      {
+        q: "Para que serve a opção Enable DNS hostnames nas configurações da VPC?",
+        a: "Permite que instâncias EC2 lançadas com IP público recebam automaticamente um nome de host DNS público resolúvel na internet."
+      },
+      {
+        q: "Por que um comando ping pode mostrar perda de pacotes mesmo quando o NAT Gateway está funcionando?",
+        a: "Porque muitos servidores externos (como amazon.com) bloqueiam pacotes ICMP de ping por segurança, mesmo quando a resolução DNS e o tráfego HTTP/HTTPS de saída estão ativos."
+      }
+    ];
+
+    let currentIndex = 0;
+    const counterEl = document.getElementById("card-counter");
+    const questionEl = document.getElementById("card-question");
+    const answerEl = document.getElementById("card-answer");
+    const toggleBtn = document.getElementById("toggle-btn");
+
+    function renderCard() {
+      const card = flashcards[currentIndex];
+      counterEl.textContent = `Cartão ${currentIndex + 1} de ${flashcards.length}`;
+      questionEl.textContent = card.q;
+      answerEl.textContent = card.a;
+      answerEl.classList.remove("visible");
+      toggleBtn.textContent = "Mostrar resposta";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      const isVisible = answerEl.classList.toggle("visible");
+      toggleBtn.textContent = isVisible ? "Ocultar resposta" : "Mostrar resposta";
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      currentIndex = (currentIndex - 1 + flashcards.length) % flashcards.length;
+      renderCard();
+    });
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+      currentIndex = (currentIndex + 1) % flashcards.length;
+      renderCard();
+    });
+
+    renderCard();
+  </script>
+</body>
+</html>

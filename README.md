@@ -1,4 +1,4 @@
-# Lab 180 - Configurando uma VPC na AWS
+# Lab 17 - Lab 180 - Configurando uma VPC na AWS
 
 Documentação do laboratório prático **Configurando uma VPC na AWS**, realizado durante o programa **AWS re/Start** em parceria com a **Escola da Nuvem**.
 
